@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dashboard Maison - Mode Présentation</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, sans-serif; background: linear-gradient(135deg, #1e3a8a 0%, #1f2937 50%, #0f172a 100%); color: white; min-height: 100vh; padding: 10px; overflow-x: hidden; }
+    .container { max-width: 1000px; margin: 0 auto; width: 100%; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px; }
+    .city-name { font-size: 1.8rem; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+    .update-time { font-size: 0.8rem; opacity: 0.7; }
+    
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 15px; }
+    
+    @media (max-width: 480px) { 
+        .card.full-width { flex-direction: column; height: auto !important; } 
+        .map-right { height: 200px !important; width: 100%; } 
+        .weather-left { padding: 15px !important; } 
+        .temp-big { font-size: 3.5rem !important; } 
+    }
+    
+    .card { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 18px; padding: 15px; backdrop-filter: blur(12px); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+    .card-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7; font-weight: 700; margin-bottom: 5px; }
+    .card.full-width { grid-column: 1 / -1; background: linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(37, 99, 235, 0.1)); padding: 0; overflow: hidden; flex-direction: row; height: 180px; }
+    
+    .weather-left { padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center;}
+    .temp-big { font-size: 4rem; font-weight: 200; line-height: 1; }
+    .desc { font-size: 1.1rem; opacity: 0.9; text-transform: capitalize; margin-bottom: 5px; }
+    .map-right { flex: 1; height: 100%; position: relative; min-height: 100%; }
+    .map-frame { width: 100%; height: 100%; border: 0; filter: grayscale(30%) contrast(1.2); display: block;}
+    
+    .thermo-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 15px; }
+    .btn-circle { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: white; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; flex-shrink: 0; }
+    .btn-circle:active { background: rgba(255,255,255,0.3); transform: scale(0.95); }
+    .sp-container { text-align: center; }
+    .sp-label { font-size: 0.7rem; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .sp-display { font-size: 1.6rem; font-weight: bold; }
+    
+    .mode-badge { font-size: 0.7rem; padding: 4px 8px; border-radius: 12px; text-transform: uppercase; font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); user-select: none; transition: all 0.3s; white-space: nowrap; }
+    .mode-auto { background: rgba(59, 130, 246, 0.3); color: #bfdbfe; }
+    .mode-on   { background: rgba(239, 68, 68, 0.3); color: #fca5a5; border-color: #ef4444; }
+    .mode-off  { background: rgba(255, 255, 255, 0.05); color: #9ca3af; }
+    
+    .value-big { font-size: 1.8rem; font-weight: 500; }
+    .unit { font-size: 1rem; opacity: 0.7; }
+    .gauge-wrapper { position: relative; width: 60px; height: 60px; margin: 0 auto; }
+    .gauge-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    
+    .shutter-box { width: 80px; height: 80px; border-radius: 8px; position: relative; overflow: hidden; border: 3px solid white; cursor: pointer; margin: 10px auto 0 auto; transition: background 0.8s; background: #1e293b; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(0,0,0,0.3); flex-shrink:0; }
+    .shutter-slat { width: 100%; background: rgba(51, 65, 85, 0.95); position: absolute; top: 0; left: 0; transition: height 0.8s ease-in-out; z-index: 10; }
+    .shutter-icon-bg { font-size: 3rem; z-index: 1; animation: popIn 0.5s ease-out; }
+    
+    .light-box { width: 80px; height: 80px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); cursor: pointer; margin: 10px auto 0 auto; transition: all 0.4s ease; background: radial-gradient(circle, #334155 0%, #0f172a 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(0,0,0,0.3); flex-shrink:0; }
+    .light-box.on { background: radial-gradient(circle, #fef08a 0%, #eab308 100%); border-color: #fef08a; box-shadow: 0 0 25px rgba(250, 204, 21, 0.6); transform: scale(1.05); }
+    .light-icon { font-size: 3rem; transition: transform 0.3s; }
+    .light-box.on .light-icon { transform: translateY(-3px); }
+
+    @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    
+    .scroll-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; }
+    .hour-item { background: rgba(255,255,255,0.05); padding: 8px; border-radius: 10px; min-width: 65px; text-align: center; flex-shrink: 0;}
+    
+    .energy-banner { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 12px 15px; backdrop-filter: blur(10px); box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+    .energy-left { display: flex; align-items: center; gap: 10px; width: 48%; }
+    .energy-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; width: 48%; }
+    .battery-track { flex-grow: 1; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+    .battery-fill { height: 100%; transition: width 0.5s ease; background: #4ade80; }
+    .source-badge { padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 0.75rem; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,0.2); text-transform: uppercase; white-space: nowrap; }
+    .src-solar { background: rgba(234, 179, 8, 0.2); border-color: #eab308; color: #fde047; }
+    .src-batt { background: rgba(75, 85, 99, 0.3); border-color: #6b7280; color: #d1d5db; }
+    .src-grid { background: rgba(59, 130, 246, 0.2); border-color: #3b82f6; color: #93c5fd; }
+    .energy-left .value-big { font-size: 1.2rem; min-width: 45px; text-align: right; }
+    
+    .error-energy { color: #ef4444; font-weight: bold; animation: pulseWarning 2s infinite; display: none; width: 100%; text-align: center; font-size: 0.85rem; padding: 5px; line-height: 1.3; }
+    @keyframes pulseWarning { 0% { opacity: 1; text-shadow: 0 0 10px rgba(239,68,68,0.5); } 50% { opacity: 0.5; text-shadow: none;} 100% { opacity: 1; text-shadow: 0 0 10px rgba(239,68,68,0.5);} }
+    
+    input[type="time"] { background: rgba(0,0,0,0.3); color: white; border: none; border-radius: 5px; padding: 2px 5px; outline: none; max-width: 75px; font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="city-name" id="city">Toulouse</div>
+    <div class="update-time" id="updateTime">12:30</div>
+  </div>
+  
+  <div class="grid">
+    <div class="card full-width">
+      <div class="weather-left">
+        <div style="display:flex; align-items:center; gap:10px; justify-content:center;">
+          <span style="font-size: 3rem;">⛅</span>
+          <div class="desc" id="desc">Peu Nuageux</div>
+        </div>
+        <div class="temp-big"><span id="tempExt">18.5</span>°</div>
+      </div>
+      <div class="map-right">
+        <iframe id="mapFrame" class="map-frame" src="https://maps.google.com/maps?q=Toulouse&t=&z=11&ie=UTF8&iwloc=&output=embed"></iframe>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between;"><div class="card-label">🛋️ SALON</div><div id="btnMode1" class="mode-badge mode-auto" onclick="cycleMode(1)">AUTO</div></div>
+      <div style="text-align:center; margin-top: 5px;"><span style="font-size:2rem;" id="tempRoom1">20.2</span><span style="opacity:0.6; font-size:1rem;">°C</span></div>
+      <div class="thermo-controls"><div class="btn-circle" onclick="changeSet(1, -0.5)">-</div><div class="sp-container"><div class="sp-label">CONSIGNE</div><div class="sp-display" id="spRoom1">21.0</div></div><div class="btn-circle" onclick="changeSet(1, 0.5)">+</div></div>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between;"><div class="card-label">🛏️ CHAMBRE</div><div id="btnMode2" class="mode-badge mode-auto" onclick="cycleMode(2)">AUTO</div></div>
+      <div style="text-align:center; margin-top: 5px;"><span style="font-size:2rem;" id="tempRoom2">18.8</span><span style="opacity:0.6; font-size:1rem;">°C</span></div>
+      <div class="thermo-controls"><div class="btn-circle" onclick="changeSet(2, -0.5)">-</div><div class="sp-container"><div class="sp-label">CONSIGNE</div><div class="sp-display" id="spRoom2">19.0</div></div><div class="btn-circle" onclick="changeSet(2, 0.5)">+</div></div>
+    </div>
+
+    <div class="card" style="align-items: center;"><div class="card-label">💧 HUMIDITÉ</div><div class="gauge-wrapper"><svg class="gauge-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/><circle cx="50" cy="50" r="45" fill="none" stroke="#3b82f6" stroke-width="8" stroke-dasharray="0 283" id="gaugeHum" stroke-linecap="round"/></svg><div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:0.9rem; font-weight:bold;"><span id="humVal">45</span>%</div></div></div>
+    <div class="card" style="align-items: center;"><div class="card-label">🌬️ PRESSION</div><div class="value-big" id="presVal">1015</div><div class="unit">hPa</div></div>
+    <div class="card"><div class="card-label">👁️ VISIBILITÉ</div><div class="value-big"><span id="visVal">10+</span> <span class="unit">km</span></div><div class="battery-track" style="margin-top:10px;"><div id="visBar" class="battery-fill" style="width:100%; background:#8b5cf6;"></div></div></div>
+    <div class="card"><div class="card-label">☀️ JOUR</div><div style="font-size:1.1rem; display:flex; flex-direction:column; justify-content:center; gap:8px; margin-top:10px; height:100%;"><div>🌅 <span id="sunrise">07:15</span></div><div>🌇 <span id="sunset">19:30</span></div></div></div>
+    
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="card-label" style="margin:0;">🪟 VOLETS</div>
+        <div id="btnSunMode" class="mode-badge" onclick="toggleAutoMode('shutter')">🌞 AUTO</div>
+      </div>
+      
+      <div class="shutter-box" id="shutterBox" onclick="toggleState('shutter')">
+        <div class="shutter-slat" id="shutterVis" style="height:100%;"></div>
+        <div class="shutter-icon-bg" id="shutterIcon">🌙</div>
+      </div>
+      <div style="text-align:center; font-size:0.8rem; margin-top:5px;" id="shutterTxt">FERMÉ</div>
+      
+      <div style="margin-top:15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+           <span style="font-size:0.75rem; opacity:0.8;">Ouvrir:</span>
+           <input type="time" id="tOpen" value="07:00">
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+           <span style="font-size:0.75rem; opacity:0.8;">Fermer:</span>
+           <input type="time" id="tClose" value="19:30">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="card-label" style="margin:0;">💡 LUMIÈRE</div>
+        <div id="btnLightSun" class="mode-badge" onclick="toggleAutoMode('light')">🌞 AUTO</div>
+      </div>
+      
+      <div class="light-box" id="lightBox" onclick="toggleState('light')">
+        <div class="light-icon" id="lightIcon">💡</div>
+      </div>
+      <div style="text-align:center; font-size:0.8rem; margin-top:5px;" id="lightTxt">ÉTEINT</div>
+      
+      <div style="margin-top:15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+           <span style="font-size:0.75rem; opacity:0.8;">Allumer:</span>
+           <input type="time" id="tLightOn" value="19:30">
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+           <span style="font-size:0.75rem; opacity:0.8;">Éteindre:</span>
+           <input type="time" id="tLightOff" value="23:00">
+        </div>
+      </div>
+    </div>
+
+    <div class="energy-banner">
+        <div id="energyError" class="error-energy">⚠️ ERREUR I2C - VÉRIFIEZ LE CÂBLAGE DES CAPTEURS INA260 ⚠️</div>
+        
+        <div class="energy-left" id="energyLeft">
+            <span style="font-size:1.4rem;">🔋</span>
+            <div class="battery-track">
+                <div id="battBar" class="battery-fill" style="width: 85%;"></div>
+            </div>
+            <span class="value-big"><span id="battVal">85</span>%</span>
+        </div>
+        
+        <div class="energy-right" id="energyRight">
+            <span style="font-size:0.75rem; opacity:0.7; text-transform:uppercase;">Source :</span>
+            <div id="sourceBadge" class="source-badge src-solar">
+                <span id="sourceIcon">☀️</span> <span id="sourceText">Solaire</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-label" style="margin-bottom:10px;">PRÉVISIONS 24H</div>
+        <div class="scroll-row" id="hourlyForecast">
+           </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // --- DONNEES SIMULÉES POUR LA PRESENTATION ---
+  let local = { sp1: 21.0, sp2: 19.0, mode1: 0, mode2: 0, shutter: 1, light: 1 };
+  
+  // Initialisation visuelle au chargement
+  document.getElementById('gaugeHum').setAttribute('stroke-dasharray', ((45/100)*283) + ' 283');
+  updateUI('shutter', 1);
+  updateUI('light', 1);
+  updateAutoBadge('btnSunMode', true);
+  updateAutoBadge('btnLightSun', true);
+  
+  // Remplissage des prévisions 24h factices
+  const hCont = document.getElementById('hourlyForecast');
+  const curH = new Date().getHours();
+  const simulatedTemps = [18, 17, 16, 15, 14, 14, 15, 16, 18, 20, 22, 23, 24, 25, 25, 24, 23, 21, 19, 18, 17, 16, 15, 14];
+  
+  for (let i = 1; i <= 24; i++) {
+    const hIdx = (curH + i) % 24;
+    const div = document.createElement('div'); 
+    div.className = 'hour-item';
+    div.innerHTML = `<div style="font-size:0.7rem; opacity:0.7">${hIdx}h</div><span style="font-size: 1.5rem;">${simulatedTemps[i-1] > 20 ? '☀️' : '⛅'}</span><div style="font-weight:bold; margin-top:5px;">${simulatedTemps[i-1]}°</div>`;
+    hCont.appendChild(div);
+  }
+
+  // --- LOGIQUE INTERACTIVE SIMULÉE ---
+  function changeSet(room, delta) { 
+      if(room === 1) { 
+          local.sp1 += delta; 
+          document.getElementById('spRoom1').innerText = local.sp1.toFixed(1); 
+          document.getElementById('tempRoom1').style.color = (20.2 < local.sp1) ? "#ff4444" : "#ffffff";
+      } else { 
+          local.sp2 += delta; 
+          document.getElementById('spRoom2').innerText = local.sp2.toFixed(1); 
+          document.getElementById('tempRoom2').style.color = (18.8 < local.sp2) ? "#ff4444" : "#ffffff";
+      } 
+  }
+
+  function cycleMode(room) { 
+      let cur = (room === 1) ? local.mode1 : local.mode2; 
+      let next = (cur === 0) ? 1 : (cur === 1 ? -1 : 0); 
+      if(room === 1) local.mode1 = next; else local.mode2 = next; 
+      updateModeBtn(room, next); 
+  }
+  
+  function toggleState(device) {
+    if (device === 'shutter') {
+        local.shutter = (local.shutter === 1) ? 0 : 1;
+        updateUI(device, local.shutter);
+        updateAutoBadge('btnSunMode', false); // Coupe le mode auto en cas d'action manuelle
+    } else if (device === 'light') {
+        local.light = (local.light === 1) ? 0 : 1;
+        updateUI(device, local.light);
+        updateAutoBadge('btnLightSun', false); 
+    }
+  }
+
+  function toggleAutoMode(device) {
+    if (device === 'shutter') updateAutoBadge('btnSunMode', true);
+    if (device === 'light') updateAutoBadge('btnLightSun', true);
+  }
+
+  function updateModeBtn(room, mode) { 
+      const btn = document.getElementById('btnMode'+room); 
+      btn.className = "mode-badge"; 
+      if(mode === 0) { btn.classList.add("mode-auto"); btn.innerText = "AUTO"; } 
+      else if(mode === 1) { btn.classList.add("mode-on"); btn.innerText = "ON 🔥"; } 
+      else { btn.classList.add("mode-off"); btn.innerText = "OFF"; } 
+  }
+  
+  function updateUI(device, state) { 
+      const isOn = (state === 1); 
+      if (device === 'shutter') {
+          const box = document.getElementById('shutterBox'); const icon = document.getElementById('shutterIcon'); const slat = document.getElementById('shutterVis'); const txt = document.getElementById('shutterTxt'); 
+          if(isOn) { txt.innerText = "OUVERT"; slat.style.height = "0%"; box.style.background = "#87CEEB"; icon.innerText = "☀️"; } 
+          else { txt.innerText = "FERMÉ"; slat.style.height = "100%"; box.style.background = "#1e293b"; icon.innerText = "🌙"; }
+      } else if (device === 'light') {
+          const box = document.getElementById('lightBox'); const txt = document.getElementById('lightTxt');
+          if(isOn) { txt.innerText = "ALLUMÉ"; box.classList.add('on'); } 
+          else { txt.innerText = "ÉTEINT"; box.classList.remove('on'); }
+      }
+  }
+
+  function updateAutoBadge(elId, isActive) {
+      const btn = document.getElementById(elId);
+      if (isActive) {
+          btn.style.background = "rgba(234, 179, 8, 0.3)"; btn.style.borderColor = "#eab308"; btn.style.color = "#fde047";
+      } else {
+          btn.style.background = "rgba(255,255,255,0.05)"; btn.style.borderColor = "rgba(255,255,255,0.2)"; btn.style.color = "#9ca3af";
+      }
+  }
+
+  // Garde l'horloge à jour en temps réel (pour l'immersion)
+  setInterval(() => {
+      document.getElementById('updateTime').innerText = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+  }, 1000);
+</script>
+</body>
+</html>
